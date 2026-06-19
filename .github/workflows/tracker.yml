@@ -1,0 +1,70 @@
+# Price Tracker Agent — Automated Cron Workflow
+# Runs every hour to check prices on Amazon India & Flipkart.
+# Uses ScraperAPI for extraction + Twilio for WhatsApp alerts.
+
+name: "🔍 Price Tracker Agent"
+
+on:
+  # Run every hour at minute 0
+  schedule:
+    - cron: "0 * * * *"
+
+  # Allow manual triggering from the GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  track-prices:
+    name: "📊 Check Prices"
+    runs-on: ubuntu-latest
+
+    env:
+      SCRAPER_API_KEY: ${{ secrets.SCRAPER_API_KEY }}
+      TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+      TWILIO_FROM_NUMBER: ${{ secrets.TWILIO_FROM_NUMBER }}
+      MY_WHATSAPP_NUMBER: ${{ secrets.MY_WHATSAPP_NUMBER }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+
+    steps:
+      - name: "📥 Checkout repository"
+        uses: actions/checkout@v4
+
+      # Restore the SQLite database from the previous run
+      - name: "📂 Restore price database"
+        uses: actions/cache@v4
+        with:
+          path: prices.db
+          key: price-db-${{ github.run_id }}
+          restore-keys: |
+            price-db-
+
+      - name: "🐍 Set up Python 3.12"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: "📦 Install dependencies"
+        run: pip install -r requirements.txt
+
+      - name: "🚀 Run Price Tracker Agent"
+        run: python agent.py
+
+      # Upload the log as an artifact for debugging
+      - name: "📄 Upload run log"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracker-log-${{ github.run_number }}
+          path: price_tracker.log
+          retention-days: 14
+
+      # Upload the database as an artifact for persistence
+      - name: "💾 Upload database"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prices-db-${{ github.run_number }}
+          path: prices.db
+          retention-days: 90
