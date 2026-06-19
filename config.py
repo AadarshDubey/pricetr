@@ -48,7 +48,7 @@ PRODUCTS = [
 # Set a target price. If the fetched price is at or below this,
 # a WhatsApp alert is triggered regardless of drop direction.
 # Vivo V70 5G currently retails at ~Rs.53,999. Set target slightly below.
-TARGET_PRICE = 55000  # INR -- adjust as desired
+TARGET_PRICE = 50000  # INR -- adjust as desired
 
 # --- Retry / Backoff ---
 MAX_RETRIES = 3
